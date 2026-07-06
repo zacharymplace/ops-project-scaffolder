@@ -1,10 +1,21 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const projectName = process.argv[2];
+const args = process.argv.slice(2);
+const projectName = args.find((arg) => !arg.startsWith("--"));
+const templateArg = args.find((arg) => arg.startsWith("--template="));
+const templateName = templateArg ? templateArg.split("=")[1] : "base";
+
+const allowedTemplates = new Set(["base", "cli", "knowledge", "governance", "simulation"]);
 
 if (!projectName) {
-  console.error("Usage: node bin/create-ops-project.mjs <project-name>");
+  console.error("Usage: node bin/create-ops-project.mjs <project-name> [--template=base|cli|knowledge|governance|simulation]");
+  process.exit(1);
+}
+
+if (!allowedTemplates.has(templateName)) {
+  console.error(`Unknown template: ${templateName}`);
+  console.error(`Allowed templates: ${[...allowedTemplates].join(", ")}`);
   process.exit(1);
 }
 
@@ -38,7 +49,11 @@ for (const dir of [
   fs.mkdirSync(path.join(target, dir), { recursive: true });
 }
 
-const readme = fs.readFileSync("templates/base/README.md", "utf8");
+const readmePath = fs.existsSync(`templates/${templateName}/README.md`)
+  ? `templates/${templateName}/README.md`
+  : "templates/base/README.md";
+
+const readme = fs.readFileSync(readmePath, "utf8");
 const structure = fs.readFileSync("templates/base/PROJECT_STRUCTURE.md", "utf8");
 
 write("README.md", render(readme));
@@ -75,3 +90,4 @@ write("portfolio/README.md", `# ${projectName} Portfolio\n\nPortfolio-ready note
 write("operations/reports/release-v0.md", `# ${projectName} v0\n\nInitial project scaffold created.\n`);
 
 console.log(`Created ${target}`);
+console.log(`Template: ${templateName}`);
