@@ -66,7 +66,7 @@ write(
 
 write(
   "scripts/docs.mjs",
-  `import fs from "node:fs";\n\nconst roots = ["knowledge", "operations", "portfolio"];\nconst docs = [];\n\nfunction walk(dir) {\n  if (!fs.existsSync(dir)) return;\n  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {\n    const full = dir + "/" + entry.name;\n    if (entry.isDirectory()) walk(full);\n    else if (full.endsWith(".md")) docs.push(full);\n  }\n}\n\nfor (const root of roots) walk(root);\n\nconsole.log("${projectName} Docs");\nconsole.log("----------------");\nfor (const doc of docs.sort()) console.log("- " + doc);\n`
+  `import { walkMarkdown } from "@zacharyplace/ops-kit/docs";\n\nconst roots = ["knowledge", "operations", "portfolio"];\nconst docs = roots.flatMap((root) => walkMarkdown(root)).sort();\n\nconsole.log("${projectName} Docs");\nconsole.log("----------------");\nfor (const doc of docs) console.log("- " + doc);\n`
 );
 
 write(
