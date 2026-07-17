@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 const projectName = args.find((arg) => !arg.startsWith("--"));
@@ -21,6 +22,12 @@ if (!allowedTemplates.has(templateName)) {
 }
 
 const target = path.resolve(process.cwd(), projectName);
+const scaffoldRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const opsKitPath = path.resolve(scaffoldRoot, "../ops-kit");
+const opsKitRelative = path.relative(target, opsKitPath).split(path.sep).join("/");
+const opsKitDependency = fs.existsSync(path.join(opsKitPath, "package.json"))
+  ? `file:${opsKitRelative}`
+  : "^0.2.0";
 
 if (fs.existsSync(target)) {
   console.error(`Target already exists: ${target}`);
@@ -57,12 +64,13 @@ for (const dir of [
   fs.mkdirSync(path.join(target, dir), { recursive: true });
 }
 
-const readmePath = fs.existsSync(`templates/${templateName}/README.md`)
-  ? `templates/${templateName}/README.md`
-  : "templates/base/README.md";
+const templateReadme = path.join(scaffoldRoot, "templates", templateName, "README.md");
+const readmePath = fs.existsSync(templateReadme)
+  ? templateReadme
+  : path.join(scaffoldRoot, "templates/base/README.md");
 
 const readme = fs.readFileSync(readmePath, "utf8");
-const structure = fs.readFileSync("templates/base/PROJECT_STRUCTURE.md", "utf8");
+const structure = fs.readFileSync(path.join(scaffoldRoot, "templates/base/PROJECT_STRUCTURE.md"), "utf8");
 
 write("README.md", render(readme));
 write("PROJECT_STRUCTURE.md", render(structure));
@@ -86,6 +94,9 @@ write("package.json", JSON.stringify({
   name: projectName,
   version: "0.1.0",
   type: "module",
+  dependencies: {
+    "@zacharyplace/ops-kit": opsKitDependency
+  },
   scripts: {
     status: "node scripts/status.mjs",
     docs: "node scripts/docs.mjs",

@@ -1,7 +1,10 @@
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const templates = ["base", "cli", "knowledge", "governance", "simulation"];
+const cliPath = path.resolve("bin/create-ops-project.mjs");
 
 const previewTarget = `tmp-preview-project-${process.pid}`;
 const preview = execFileSync("node", ["bin/create-ops-project.mjs", previewTarget, "--template=base", "--preview"], { encoding: "utf8" });
@@ -10,11 +13,23 @@ if (!preview.includes("No files written.")) throw new Error("Preview confirmatio
 if (fs.existsSync(previewTarget)) throw new Error("Preview created a project directory");
 
 for (const template of templates) {
-  const tmp = `tmp-smoke-project-${template}-${process.pid}-${Date.now()}`;
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), `ops-scaffold-${template}-`));
+  const projectName = `${template}-project`;
+  const tmp = path.join(tmpRoot, projectName);
 
   try {
-    execFileSync("node", ["bin/create-ops-project.mjs", tmp, `--template=${template}`], { stdio: "pipe" });
-    execFileSync("npm", ["install", "../../ops-kit"], { cwd: tmp, stdio: "pipe" });
+    execFileSync("node", [cliPath, projectName, `--template=${template}`], {
+      cwd: tmpRoot,
+      stdio: "pipe"
+    });
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(tmp, "package.json"), "utf8"));
+    const dependency = manifest.dependencies?.["@zacharyplace/ops-kit"];
+    if (!dependency?.startsWith("file:")) {
+      throw new Error(`Generated manifest missing local Ops Kit dependency: ${dependency}`);
+    }
+
+    execFileSync("npm", ["install"], { cwd: tmp, stdio: "pipe" });
     execFileSync("npm", ["test"], { cwd: tmp, stdio: "pipe" });
 
   for (const file of [
@@ -29,7 +44,7 @@ for (const template of templates) {
   }
 
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 }
 
