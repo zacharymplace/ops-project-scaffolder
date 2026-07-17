@@ -22,3 +22,11 @@ Make new systems projects easier to start without rebuilding the same repo struc
 ```bash
 node bin/create-ops-project.mjs my-new-project
 ```
+
+Preview a scaffold without creating files:
+
+```bash
+node bin/create-ops-project.mjs my-new-project --template=governance --preview
+```
+
+Preview validates the project target and template, prints the planned destination, and leaves the filesystem unchanged.

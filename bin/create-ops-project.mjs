@@ -5,11 +5,12 @@ const args = process.argv.slice(2);
 const projectName = args.find((arg) => !arg.startsWith("--"));
 const templateArg = args.find((arg) => arg.startsWith("--template="));
 const templateName = templateArg ? templateArg.split("=")[1] : "base";
+const preview = args.includes("--preview");
 
 const allowedTemplates = new Set(["base", "cli", "knowledge", "governance", "simulation"]);
 
 if (!projectName) {
-  console.error("Usage: node bin/create-ops-project.mjs <project-name> [--template=base|cli|knowledge|governance|simulation]");
+  console.error("Usage: node bin/create-ops-project.mjs <project-name> [--template=base|cli|knowledge|governance|simulation] [--preview]");
   process.exit(1);
 }
 
@@ -24,6 +25,13 @@ const target = path.resolve(process.cwd(), projectName);
 if (fs.existsSync(target)) {
   console.error(`Target already exists: ${target}`);
   process.exit(1);
+}
+
+if (preview) {
+  console.log(`Preview: ${target}`);
+  console.log(`Template: ${templateName}`);
+  console.log("No files written.");
+  process.exit(0);
 }
 
 function write(file, content) {
