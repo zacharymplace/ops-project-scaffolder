@@ -12,6 +12,106 @@ const preview = execFileSync("node", ["bin/create-ops-project.mjs", previewTarge
 if (!preview.includes("No files written.")) throw new Error("Preview confirmation missing");
 if (fs.existsSync(previewTarget)) throw new Error("Preview created a project directory");
 
+const failureRoot =
+  fs.mkdtempSync(
+    path.join(
+      os.tmpdir(),
+      "ops-scaffold-failure-"
+    )
+  );
+
+const failureProject =
+  "transaction-failure-project";
+
+const failureTarget =
+  path.join(
+    failureRoot,
+    failureProject
+  );
+
+const structureTemplate =
+  path.resolve(
+    "templates/base/PROJECT_STRUCTURE.md"
+  );
+
+const structureContents =
+  fs.readFileSync(
+    structureTemplate
+  );
+
+try {
+  fs.rmSync(
+    structureTemplate
+  );
+
+  let failureObserved = false;
+
+  try {
+    execFileSync(
+      "node",
+      [
+        cliPath,
+        failureProject,
+        "--template=base"
+      ],
+      {
+        cwd: failureRoot,
+        stdio: "pipe"
+      }
+    );
+  } catch {
+    failureObserved = true;
+  }
+
+  if (!failureObserved) {
+    throw new Error(
+      "Expected scaffold failure was not observed"
+    );
+  }
+
+  if (fs.existsSync(failureTarget)) {
+    throw new Error(
+      "Failed scaffold left the requested destination behind"
+    );
+  }
+
+  const stagingPrefix =
+    `.${failureProject}.scaffold-`;
+
+  const stagingDirectories =
+    fs.readdirSync(
+      failureRoot,
+      {
+        withFileTypes: true
+      }
+    ).filter(
+      entry =>
+        entry.isDirectory() &&
+        entry.name.startsWith(
+          stagingPrefix
+        )
+    );
+
+  if (stagingDirectories.length !== 0) {
+    throw new Error(
+      `Failed scaffold left staging directories: ${stagingDirectories.map(entry => entry.name).join(", ")}`
+    );
+  }
+} finally {
+  fs.writeFileSync(
+    structureTemplate,
+    structureContents
+  );
+
+  fs.rmSync(
+    failureRoot,
+    {
+      recursive: true,
+      force: true
+    }
+  );
+}
+
 for (const template of templates) {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), `ops-scaffold-${template}-`));
   const projectName = `${template}-project`;

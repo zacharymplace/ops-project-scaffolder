@@ -31,4 +31,13 @@ node bin/create-ops-project.mjs my-new-project --template=governance --preview
 
 Preview validates the project target and template, prints the planned destination, and leaves the filesystem unchanged.
 
+Normal scaffold creation is transactional:
+
+- files are generated in a temporary sibling directory;
+- required files and the generated package manifest are validated;
+- the completed scaffold is promoted into place with a final rename;
+- failed generation removes the temporary directory;
+- the requested destination remains absent after failure;
+- existing destinations are never overwritten.
+
 Generated projects declare `@zacharyplace/ops-kit` in `package.json`, so their documented scripts work after a normal `npm install`. Templates resolve relative to the scaffolder itself, allowing the CLI to run from another working directory.

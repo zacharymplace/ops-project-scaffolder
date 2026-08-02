@@ -22,6 +22,12 @@ if (!allowedTemplates.has(templateName)) {
 }
 
 const target = path.resolve(process.cwd(), projectName);
+const targetParent = path.dirname(target);
+const targetBase = path.basename(target);
+const stagingTarget = path.join(
+  targetParent,
+  `.${targetBase}.scaffold-${process.pid}-${Date.now()}`
+);
 const scaffoldRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const opsKitPath = path.resolve(scaffoldRoot, "../ops-kit");
 const opsKitRelative = path.relative(target, opsKitPath).split(path.sep).join("/");
@@ -41,8 +47,27 @@ if (preview) {
   process.exit(0);
 }
 
+let scaffoldPromoted = false;
+
+function cleanStagingTarget() {
+  if (scaffoldPromoted) return;
+
+  fs.rmSync(
+    stagingTarget,
+    {
+      recursive: true,
+      force: true
+    }
+  );
+}
+
+process.once(
+  "exit",
+  cleanStagingTarget
+);
+
 function write(file, content) {
-  const fullPath = path.join(target, file);
+  const fullPath = path.join(stagingTarget, file);
   fs.mkdirSync(path.dirname(fullPath), { recursive: true });
   fs.writeFileSync(fullPath, content);
 }
@@ -51,7 +76,7 @@ function render(content) {
   return content.replaceAll("{{PROJECT_NAME}}", projectName);
 }
 
-fs.mkdirSync(target, { recursive: true });
+fs.mkdirSync(stagingTarget, { recursive: true });
 
 for (const dir of [
   "scripts",
@@ -61,7 +86,7 @@ for (const dir of [
   "operations/reports",
   "portfolio",
 ]) {
-  fs.mkdirSync(path.join(target, dir), { recursive: true });
+  fs.mkdirSync(path.join(stagingTarget, dir), { recursive: true });
 }
 
 const templateReadme = path.join(scaffoldRoot, "templates", templateName, "README.md");
@@ -107,6 +132,59 @@ write("package.json", JSON.stringify({
 write("portfolio/README.md", `# ${projectName} Portfolio\n\nPortfolio-ready notes and case study material for this project.\n`);
 
 write("operations/reports/release-v0.md", `# ${projectName} v0\n\nInitial project scaffold created.\n`);
+
+const requiredFiles = [
+  "README.md",
+  "PROJECT_STRUCTURE.md",
+  "package.json",
+  "scripts/status.mjs",
+  "scripts/docs.mjs",
+  "tests/smoke.mjs"
+];
+
+for (const requiredFile of requiredFiles) {
+  const requiredPath = path.join(
+    stagingTarget,
+    requiredFile
+  );
+
+  if (!fs.existsSync(requiredPath)) {
+    throw new Error(
+      `Generated scaffold is missing ${requiredFile}`
+    );
+  }
+}
+
+const generatedManifest = JSON.parse(
+  fs.readFileSync(
+    path.join(stagingTarget, "package.json"),
+    "utf8"
+  )
+);
+
+if (generatedManifest.name !== projectName) {
+  throw new Error(
+    "Generated package name does not match the requested project name."
+  );
+}
+
+if (!generatedManifest.dependencies?.["@zacharyplace/ops-kit"]) {
+  throw new Error(
+    "Generated package is missing the Ops Kit dependency."
+  );
+}
+
+fs.renameSync(
+  stagingTarget,
+  target
+);
+
+scaffoldPromoted = true;
+
+process.removeListener(
+  "exit",
+  cleanStagingTarget
+);
 
 console.log(`Created ${target}`);
 console.log(`Template: ${templateName}`);
