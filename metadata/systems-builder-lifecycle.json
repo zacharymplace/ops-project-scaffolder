@@ -1,0 +1,47 @@
+{
+  "schema_version": "systems-builder-lifecycle-v1",
+  "system_id": "ops-project-scaffolder",
+  "display_name": "Ops Project Scaffolder",
+  "phase": "operate",
+  "condition": "held",
+  "source": {
+    "repository": "zacharymplace/ops-project-scaffolder",
+    "path": ".",
+    "commit": "17d9054"
+  },
+  "evidence": [
+    {
+      "kind": "test",
+      "reference": "npm test",
+      "result": "pass"
+    },
+    {
+      "kind": "implementation",
+      "reference": "bin/create-ops-project.mjs",
+      "result": "informational"
+    },
+    {
+      "kind": "documentation",
+      "reference": "README.md",
+      "result": "informational"
+    }
+  ],
+  "last_verified_at": "2026-08-21T01:52:36Z",
+  "next_action": {
+    "description": "Hold Ops Project Scaffolder as a stable reusable project-foundation utility and extend it only when a consuming project establishes a concrete scaffolding requirement.",
+    "command": "npm test"
+  },
+  "blockers": [
+    "No current consuming-project requirement justifies expanding the scaffolder.",
+    "Avoid speculative templates or abstractions without demonstrated downstream demand."
+  ],
+  "capabilities": [
+    "project-scaffolding",
+    "template-selection",
+    "preview-mode",
+    "transactional-generation",
+    "generated-project-validation",
+    "non-overwrite-safety",
+    "ops-kit-dependency-integration"
+  ]
+}
