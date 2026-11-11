@@ -29,20 +29,15 @@ const failureTarget =
     failureProject
   );
 
-const structureTemplate =
-  path.resolve(
-    "templates/base/PROJECT_STRUCTURE.md"
-  );
-
-const structureContents =
-  fs.readFileSync(
-    structureTemplate
-  );
+const fixtureRoot = path.join(failureRoot, "scaffolder");
+const fixtureCli = path.join(fixtureRoot, "bin", "create-ops-project.mjs");
+const fixtureTemplate = path.join(fixtureRoot, "templates", "base", "PROJECT_STRUCTURE.md");
 
 try {
-  fs.rmSync(
-    structureTemplate
-  );
+  fs.mkdirSync(path.dirname(fixtureCli), { recursive: true });
+  fs.copyFileSync(cliPath, fixtureCli);
+  fs.cpSync(path.resolve("templates"), path.join(fixtureRoot, "templates"), { recursive: true });
+  fs.rmSync(fixtureTemplate);
 
   let failureObserved = false;
 
@@ -50,7 +45,7 @@ try {
     execFileSync(
       "node",
       [
-        cliPath,
+        fixtureCli,
         failureProject,
         "--template=base"
       ],
@@ -59,14 +54,16 @@ try {
         stdio: "pipe"
       }
     );
-  } catch {
+  } catch (error) {
+    const stderr = error.stderr?.toString();
+    if (error.status !== 1 || !stderr?.includes("ENOENT") || !stderr.includes(fixtureTemplate)) {
+      throw error;
+    }
     failureObserved = true;
   }
 
   if (!failureObserved) {
-    throw new Error(
-      "Expected scaffold failure was not observed"
-    );
+    throw new Error("Expected scaffold failure for the missing fixture template");
   }
 
   if (fs.existsSync(failureTarget)) {
@@ -98,11 +95,6 @@ try {
     );
   }
 } finally {
-  fs.writeFileSync(
-    structureTemplate,
-    structureContents
-  );
-
   fs.rmSync(
     failureRoot,
     {

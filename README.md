@@ -44,9 +44,8 @@ Generated projects declare `@zacharyplace/ops-kit` in `package.json`, so their d
 
 ## Local verification
 
-Use a writable disposable checkout. The smoke test temporarily removes and
-restores `templates/base/PROJECT_STRUCTURE.md` and writes generated projects to
-the system temporary directory. Place an `ops-kit` checkout beside the
+The smoke test copies its failure fixture and writes generated projects to
+the system temporary directory, which must be writable. Place an `ops-kit` checkout beside the
 scaffolder, at revision `d54f05f448f51af75910ac1392e7cdf0a83036b4`.
 From the scaffolder checkout, run:
 
