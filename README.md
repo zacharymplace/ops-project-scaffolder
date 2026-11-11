@@ -41,3 +41,14 @@ Normal scaffold creation is transactional:
 - existing destinations are never overwritten.
 
 Generated projects declare `@zacharyplace/ops-kit` in `package.json`, so their documented scripts work after a normal `npm install`. Templates resolve relative to the scaffolder itself, allowing the CLI to run from another working directory.
+
+## Local verification
+
+Use a writable disposable checkout. The smoke test temporarily removes and
+restores `templates/base/PROJECT_STRUCTURE.md` and writes generated projects to
+the system temporary directory. Place an `ops-kit` checkout beside the
+scaffolder, at revision `d54f05f448f51af75910ac1392e7cdf0a83036b4`.
+From the scaffolder checkout, run:
+
+```bash
+npm_config_offline=true npm_config_audit=false npm_config_fund=false npm test
